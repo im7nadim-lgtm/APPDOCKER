@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Dock</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{height:100vh;height:100dvh;min-height:600px;overflow:hidden;background:#050716;color:#ffe9b8;font:500 17px/1.5 "Chakra Petch",sans-serif;text-align:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+header{position:absolute;top:6%;width:100%;padding:0 20px}
+h1{font-size:clamp(3.6rem,19vw,10rem);line-height:.95;color:#fff;text-shadow:0 5px 0 #c4160c,0 10px 0 #ffb000}
+p{margin-top:22px}
+#planet{position:absolute;left:50%;top:70%;width:max(190vw,900px);aspect-ratio:1;translate:-50%;border-radius:50%;background:radial-gradient(circle at 50% 0,#ff9d5c,#b52f00 12%,#3d0d2e 28%,#0b0620 45%);box-shadow:0 -10px 70px #ff6a00aa}
+#rocket{position:absolute;left:50%;bottom:calc(30% - 12px);width:90px;margin-left:-45px;overflow:visible}
+#flame{transform-origin:45px 128px;scale:0}
+#go{--p:0%;position:absolute;left:50%;bottom:8%;translate:-50%;width:250px;padding:20px;font:700 1.2rem "Chakra Petch",sans-serif;color:#fff;cursor:pointer;touch-action:none;border:3px solid #ffb000;border-radius:14px;background:linear-gradient(90deg,#ffb000,#ff5a00) 0/var(--p) 100% no-repeat #c4160c;box-shadow:0 8px 0 #5c0904,0 0 40px #ff6a0088}
+#go.held{translate:-50% 6px;box-shadow:0 2px 0 #5c0904,0 0 70px #ffb000}
+a{position:absolute;bottom:2%;left:0;width:100%;color:#ffe9b8;font-size:.9rem}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><h1>App Dock</h1><p>Apps I built, parked in deep space.</p></header>
+<div id="planet"></div>
+<svg id="rocket" viewBox="0 0 90 140" aria-hidden="true">
+  <path id="flame" d="M31 118Q45 210 59 118Z" fill="#ffd23f" stroke="#ff5a00" stroke-width="6"/>
+  <path d="M22 80L4 122l24-10M68 80l18 42-24-10" fill="#c4160c"/>
+  <path d="M45 2C72 28 72 80 62 116H28C18 80 18 28 45 2Z" fill="#eef0fa"/>
+  <path d="M45 2c10 10 16 20 19 30H26C29 22 35 12 45 2Z" fill="#c4160c"/>
+  <circle cx="45" cy="58" r="13" fill="#2bd9ff" stroke="#1b2030" stroke-width="5"/>
+  <rect x="31" y="116" width="28" height="9" fill="#555d78"/>
+</svg>
+<button id="go">Hold to launch</button>
+<a href="apps.html">Skip to apps</a>
+<div id="flash"></div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('sky'),g=cv.getContext('2d'),go=$('go'),rocket=$('rocket');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,held=false,p=0,fly=0,gone=false,last=0;
+const stars=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),s:Math.random()*2+.4}));
+const size=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};
+addEventListener('resize',size);size();
+
+const press=on=>{if(fly)return;held=on;go.classList.toggle('held',on)};
+go.onpointerdown=()=>press(true);
+['pointerup','pointercancel','blur'].forEach(e=>addEventListener(e,()=>press(false)));
+go.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true)}};
+go.onkeyup=()=>press(false);
+go.oncontextmenu=e=>e.preventDefault();
+addEventListener('pageshow',()=>{p=fly=0;held=gone=false;$('flash').style.opacity=0});
+
+function frame(t){
+  const dt=Math.min((t-last)/1000,.05);last=t;
+  if(!fly){
+    p=Math.max(0,Math.min(1,p+(held?dt/1.4:-dt)));
+    go.textContent=p?'Ignition '+Math.round(p*100)+'%':'Hold to launch';
+    if(p===1){if(still)location.href='apps.html';else{fly=t;go.textContent='Liftoff!'}}
+  }
+  go.style.setProperty('--p',p*100+'%');
+  const f=fly?(t-fly)/1000:0,shake=still?0:(Math.random()-.5)*p*9;
+  rocket.style.transform=`translate(${shake}px,${-f*f*H}px)`;
+  $('flame').style.scale=p*(.8+Math.random()*.5)+f;
+  g.clearRect(0,0,W,H);g.fillStyle='#fff';
+  const speed=still?0:.02+p*.25+f*3;
+  for(const s of stars){
+    s.y=(s.y+speed*s.s*dt)%1;
+    g.fillRect(s.x*W,s.y*H,s.s,s.s+speed*s.s*40);
+  }
+  if(f){
+    $('flash').style.opacity=Math.max(0,(f-.7)*3);
+    if(f>1.1&&!gone){gone=true;location.href='apps.html'}
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
